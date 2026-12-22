@@ -1,11 +1,11 @@
 
-
 name: Build XAU News Signal APK
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
+  push:
+    branches:
+      - main
 
 permissions:
   contents: read
@@ -15,11 +15,24 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          ref: main
-          fetch-depth: 1
+      - name: Download repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -L \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/zipball/${GITHUB_SHA}" \
+            -o repo.zip
+          mkdir repo
+          unzip -q repo.zip -d repo
+
+      - name: Extract source project
+        run: |
+          ZIP_PATH=$(find repo -name "XAU_NEWS_SIGNAL_source.zip" -print -quit)
+          test -n "$ZIP_PATH"
+          mkdir source
+          unzip -q "$ZIP_PATH" -d source
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -34,11 +47,6 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
-
-      - name: Extract source project
-        run: |
-          mkdir source
-          unzip XAU_NEWS_SIGNAL_source.zip -d source
 
       - name: Build APK
         working-directory: source
